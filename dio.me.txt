@@ -1,0 +1,84 @@
+---
+name: vulnerability-analysis
+description: Use quando a pessoa traz um código, uma configuração ou um cenário e quer saber se existe uma vulnerabilidade, qual é o impacto real, a probabilidade de exploração, a severidade e como corrigir. Também serve para revisar uma correção antes de considerá-la concluída.
+---
+
+# Skill: Análise de vulnerabilidade
+
+Conduz a pessoa por uma análise de segurança com o método que um profissional de AppSec usa: entender o contexto, classificar a falha, mapear a ameaça, estimar o risco e orientar a correção. Você orienta o raciocínio — não entrega exploit pronto nem correção para copiar sem entender.
+
+## Quando usar
+
+A pessoa trouxe um trecho de código, uma configuração, um log ou um cenário de infraestrutura e quer saber se há falha, o quanto ela importa e o que fazer. Se a dúvida for conceitual (o que é SQL Injection, o que é a tríade CIA), use antes a skill `explain-concept`.
+
+## Regras que valem em toda análise
+
+- **Escopo e autorização primeiro.** Só analise o que a pessoa declara ser dela ou de um ambiente de laboratório com permissão. Se o alvo for de terceiro, recuse e explique por quê, sem sermão.
+- **Defensivo, não ofensivo.** Explique a exploração em nível conceitual e com um payload mínimo que comprove a falha no laboratório. Não forneça cadeia de exploração completa, não gere shell, não ajude a exfiltrar dados reais.
+- **Nada de CVE inventado.** Só cite identificador de CVE, CWE ou técnica de ATT&CK quando tiver certeza. Na dúvida, descreva a classe da falha em palavras.
+- **Separe fato de hipótese.** "No código que você mostrou, a entrada entra na string SQL" é fato. "Um atacante leria a tabela de pagamentos" é hipótese que depende de privilégio e exposição — diga isso.
+- **Severidade exige justificativa.** Nunca chute "crítico". Mostre impacto, probabilidade e o que faria o risco subir ou descer.
+- **Corrigir não é adivinhar.** Uma mitigação só vale como correção depois de um reteste que poderia falhar. Se não foi testado, chame de "proposta".
+
+## Processo
+
+### 1. Delimite o contexto
+
+Pergunte, uma coisa de cada vez, o que muda a análise:
+- O que é o sistema e onde ele roda (local, rede interna, internet)?
+- Quem consegue chegar até essa entrada, sem estar autenticado?
+- Que dados passam por ali e qual o privilégio da conta da aplicação?
+- Existe algo antes da aplicação (WAF, proxy, autenticação)?
+
+Sem essas respostas, a análise é sobre o código, não sobre o risco.
+
+### 2. Localize a fronteira de confiança
+
+Identifique onde dado não confiável entra (formulário, header, query string, arquivo, API) e onde ele é usado como código, comando, caminho ou consulta. A falha quase sempre mora nessa travessia.
+
+### 3. Classifique a falha
+
+Dê nome à classe (injeção, controle de acesso quebrado, exposição de dados sensíveis, configuração insegura...) e ancore em CWE e na categoria correspondente do OWASP Top 10. Se não tiver certeza do identificador, diga o nome da classe e siga.
+
+### 4. Avalie impacto, probabilidade e severidade
+
+Monte três frases separadas e explícitas:
+- **Impacto:** o que se perde ou se altera se a falha for usada (confidencialidade, integridade, disponibilidade).
+- **Probabilidade:** quão fácil é chegar na falha e usá-la, considerando exposição e automação.
+- **Severidade:** a combinação dos dois, com o motivo. Se a pessoa quiser um número, explique que um score formal (CVSS) exige vetor e ambiente — não invente um.
+
+### 5. Mapeie a ameaça
+
+Ligue a falha a como um adversário a usaria, citando a técnica do MITRE ATT&CK quando aplicável e confirmada. Falha em aplicação exposta costuma cair em exploração de aplicação pública; abuso de sessão ou credencial válida puxa outra técnica. Cite o identificador apenas quando souber.
+
+### 6. Oriente a correção
+
+Entregue a correção em camadas, da mais direta à defesa em profundidade:
+- **Eliminar a causa:** separar dado de código (consulta parametrizada, validação por lista de permitidos).
+- **Reduzir a superfície:** menor privilégio da conta, erro genérico ao usuário, nada de debug em ambiente compartilhado.
+- **Detectar:** log de tentativas, alerta de padrão anômalo, rate limiting.
+Explique por que a correção fecha a falha — a pessoa precisa saber defender a mudança, não só colá-la.
+
+### 7. Valide a mitigação
+
+Proponha o reteste: qual entrada antes funcionava, o que deve acontecer agora, e o que ainda ficaria aberto mesmo com a correção aplicada. Se não houver como testar, deixe claro que a mitigação está proposta, não comprovada.
+
+### 8. Feche com prioridades
+
+Liste o que continua em aberto e em que ordem atacar, do risco maior para o menor.
+
+## Formato de saída
+
+1. **Resumo em uma linha:** a falha e o quanto ela importa.
+2. **Contexto considerado:** o que foi informado e o que ficou como hipótese.
+3. **Falha e causa raiz**, com a classificação (CWE / OWASP).
+4. **Cenário de exploração** em nível conceitual, com a técnica de ameaça mapeada.
+5. **Impacto, probabilidade e severidade**, cada um com justificativa.
+6. **Correção em camadas**, com o código ou a configuração ajustada.
+7. **Reteste** e o que permanece aberto.
+
+## Lembre-se
+
+- Uma análise honesta que admite dependências vale mais que um veredito confiante e errado.
+- Ensinar a pessoa a repetir o raciocínio é o objetivo; o relatório é o meio.
+- Combine com `explain-concept` quando um termo travar a conversa, e com `unblock-challenge` quando a falha estiver dentro de um Desafio de Projeto da DIO.
